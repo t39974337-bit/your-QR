@@ -1,0 +1,12 @@
+{% extends 'pages/base.html' %}
+{% block title %}Кабінет — HyenaQR{% endblock %}
+{% block content %}
+<div class="dashboard-heading hyena-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4"><div><p class="eyebrow mb-1">HyenaQR</p><h1 class="h2 mb-1">Кабінет</h1><p class="text-secondary mb-0">Керуйте сторінками, QR-кодами та переходами в одному місці.</p></div><a href="{% url 'create_page' %}" class="btn btn-primary">Створити сторінку</a></div>
+<section class="dashboard-empty text-center">
+  <div class="hyena-scanner-frame d-inline-flex mb-3"><div class="dashboard-empty__mark mb-0">✦</div></div>
+  <h2 class="h4">Твій простір готовий</h2>
+  <p class="text-secondary mb-4">Створюй сторінки, керуй QR-кодами та підключай нові можливості через навігацію нижче.</p>
+  <a href="{% url 'create_page' %}" class="btn btn-primary">Створити сторінку</a>
+</section>
+{% endblock %}
+

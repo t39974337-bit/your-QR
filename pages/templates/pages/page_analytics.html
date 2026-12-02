@@ -1,0 +1,17 @@
+{% extends 'pages/base.html' %}
+{% block title %}Аналітика: {{ page.name }} — HyenaQR{% endblock %}
+{% block content %}
+<div class="hyena-page-header d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4"><div><p class="eyebrow mb-1">Аналітика переходів</p><h1 class="h2 mb-1">Аналітика: {{ page.name }}</h1><p class="text-secondary mb-0">{{ page.get_page_type_display }} · <a href="{% url 'open_page' page.slug %}" target="_blank">Відкрити сторінку</a></p></div><a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">До кабінету</a></div>
+<div class="row g-3 mb-4"><div class="col-6 col-lg-3"><div class="overview-card"><small>Усього</small><strong>{{ analytics.total }}</strong></div></div><div class="col-6 col-lg-3"><div class="overview-card"><small>Сьогодні</small><strong>{{ analytics.today }}</strong></div></div><div class="col-6 col-lg-3"><div class="overview-card"><small>За 7 днів</small><strong>{{ analytics.last_7_days }}</strong></div></div><div class="col-6 col-lg-3"><div class="overview-card"><small>За 30 днів</small><strong>{{ analytics.last_30_days }}</strong></div></div></div>
+<div class="card shadow-sm mb-4"><div class="card-body"><h2 class="h5">Переходи за днями</h2><canvas id="dailyChart"></canvas></div></div>
+<div class="row g-4"><div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Пристрої</h2><canvas id="deviceChart"></canvas></div></div></div><div class="col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><h2 class="h5">Браузери</h2><canvas id="browserChart"></canvas></div></div></div></div>
+<div class="card shadow-sm mt-4"><div class="card-body"><h2 class="h5">Остання активність</h2>{% if recent_visits %}<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Дата й час</th><th>Пристрій</th><th>Браузер</th><th>ОС</th><th>Джерело</th></tr></thead><tbody>{% for visit in recent_visits %}<tr><td>{{ visit.visited_at|date:'d.m.Y H:i' }}</td><td>{{ visit.device_category }}</td><td>{{ visit.browser }}</td><td>{{ visit.operating_system }}</td><td>{% if visit.referrer %}{{ visit.referrer }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="text-secondary mb-0">Переходів ще немає.</p>{% endif %}</div></div>
+{{ analytics.daily_chart|json_script:'daily-data' }}{{ analytics.device_chart|json_script:'device-data' }}{{ analytics.browser_chart|json_script:'browser-data' }}
+{% endblock %}
+{% block extra_scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script>
+const daily = JSON.parse(document.getElementById('daily-data').textContent), device = JSON.parse(document.getElementById('device-data').textContent), browser = JSON.parse(document.getElementById('browser-data').textContent);
+new Chart(document.getElementById('dailyChart'), {type:'line', data:{labels:daily.labels,datasets:[{label:'Переходи',data:daily.values,borderColor:'#d96b1f',backgroundColor:'rgba(217,107,31,.15)',fill:true,tension:.3}]},options:{responsive:true}});
+new Chart(document.getElementById('deviceChart'), {type:'doughnut', data:{labels:device.labels,datasets:[{data:device.values,backgroundColor:['#d96b1f','#351b12','#f4b978','#8b6b58']}]}});
+new Chart(document.getElementById('browserChart'), {type:'doughnut', data:{labels:browser.labels,datasets:[{data:browser.values,backgroundColor:['#351b12','#d96b1f','#f4b978','#9c4318','#8b6b58']}]}});
+</script>{% endblock %}
+

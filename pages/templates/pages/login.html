@@ -1,0 +1,19 @@
+{% extends 'pages/base.html' %}
+{% load static %}
+{% block title %}Вхід або реєстрація{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5"><div class="card shadow-sm"><div class="card-body p-4 p-md-5">
+  <div class="hyena-auth-emblem hyena-scanner-frame"><img src="{% static 'pages/hyenaqr-logo.png' %}" alt="HyenaQR"></div>
+  <div class="text-center mb-4">
+    <p class="eyebrow mb-1">HyenaQR</p>
+    <h1 class="h3 mb-2">Вхід або реєстрація</h1>
+    <p class="text-secondary mb-0">Введіть номер телефону — ми надішлемо код підтвердження.</p>
+  </div>
+  <form method="post" data-loading-form novalidate>{% csrf_token %}
+    {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    {% if form.non_field_errors %}<div class="text-danger small mb-3">{{ form.non_field_errors }}</div>{% endif %}
+    <button class="btn btn-primary w-100" type="submit">Відправити код</button>
+  </form>
+  <p class="mt-3 mb-0 text-secondary small text-center">Зараз працює демо-код: <strong>0000</strong></p>
+</div></div></div></div>
+{% endblock %}

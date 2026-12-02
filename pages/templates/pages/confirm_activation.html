@@ -1,0 +1,11 @@
+{% extends 'pages/base.html' %}
+{% block title %}Підтвердження активації — HyenaQR{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-7"><div class="card shadow-sm"><div class="card-body p-4">
+<h1 class="h3">Підтвердьте активацію</h1>
+<p>Ви обрали тип: <strong>{{ page.get_page_type_display }}</strong>.</p>
+<p class="text-secondary">{{ config.description }} Після активації тип сторінки, власник, постійне посилання та QR-код будуть зафіксовані. Змінювати можна буде лише вміст сторінки.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-primary">Підтвердити та активувати</button><a class="btn btn-link" href="{% url 'dashboard' %}">Повернутися до кабінету</a></form>
+</div></div></div></div>
+{% endblock %}
+

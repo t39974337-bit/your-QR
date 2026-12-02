@@ -1,0 +1,6 @@
+{% extends 'pages/base.html' %}
+{% block title %}Друк QR-коду: {{ page.name }}{% endblock %}
+{% block content %}
+<div class="d-print-none mb-4 d-flex justify-content-between"><a href="{% url 'manage_qr_code' page.id %}" class="btn btn-outline-secondary">Назад до QR-коду</a><button class="btn btn-primary" onclick="window.print()">Друкувати</button></div>
+<section class="border rounded p-5 text-center mx-auto bg-white" style="max-width: 650px"><h1 class="h3 mb-4">{{ page.name }}</h1><img class="img-fluid" style="max-width: 420px" src="{{ preview_url }}" alt="QR-код для {{ page.name }}"><p class="h4 mt-4 mb-2">Скануйте тут</p><p class="text-break mb-0">{{ permanent_url }}</p></section>
+{% endblock %}

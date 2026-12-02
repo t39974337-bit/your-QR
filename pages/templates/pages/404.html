@@ -1,0 +1,4 @@
+{% extends 'pages/base.html' %}
+{% block title %}Сторінку не знайдено — HyenaQR{% endblock %}
+{% block content %}<section class="empty-state error-state"><div class="hyena-scanner-frame d-inline-flex mb-3"><div class="empty-state-icon mb-0">404</div></div><h1 class="h2">Сторінку не знайдено</h1><p class="text-secondary">Перевірте посилання або поверніться до кабінету.</p><a class="btn btn-primary" href="{% url 'dashboard' %}">До кабінету</a></section>{% endblock %}
+

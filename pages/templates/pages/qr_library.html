@@ -1,0 +1,10 @@
+{% extends 'pages/base.html' %}
+{% block title %}QR-коди — HyenaQR{% endblock %}
+{% block content %}
+<div class="section-heading hyena-page-header mb-4"><p class="eyebrow mb-1">HyenaQR</p><h1 class="h2 mb-2">Усі QR-коди</h1><p class="text-secondary mb-0">Тут будуть зібрані всі твої QR-коди в одному місці.</p></div>
+{% if qr_codes %}
+<div class="row g-3">{% for qr in qr_codes %}<div class="col-12"><article class="card page-card hyena-card-interactive"><div class="card-body d-flex align-items-center gap-3"><div class="qr-preview-wrap hyena-scanner-frame flex-shrink-0"><img class="qr-preview" src="{% url 'qr_code' qr.page.id %}?size=512&error_correction=M" alt="QR-код {{ qr.page.name }}"></div><div class="flex-grow-1 min-w-0"><h2 class="h6 mb-1 text-truncate">{{ qr.page.name }}</h2><span class="hyena-badge">{{ qr.page.get_page_type_display }}</span></div><a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{% url 'manage_qr_code' qr.page.id %}">Керувати</a></div></article></div>{% endfor %}</div>
+{% else %}
+<section class="feature-placeholder text-center"><div class="hyena-scanner-frame d-inline-flex mb-3"><div class="feature-placeholder__icon mb-0">▦</div></div><h2 class="h4">QR-кодів ще немає</h2><p class="text-secondary mb-4">Створи першу сторінку — і її QR-код з’явиться тут.</p><a href="{% url 'create_page' %}" class="btn btn-primary">Створити сторінку</a></section>
+{% endif %}
+{% endblock %}

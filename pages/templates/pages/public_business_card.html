@@ -1,0 +1,9 @@
+{% extends 'pages/base.html' %}
+{% block title %}{{ page.name }}{% endblock %}
+{% block content %}<div class="row justify-content-center"><div class="col-md-6"><div class="card shadow-sm text-center"><div class="card-body p-4">
+{% if profile.profile_image %}<div class="hyena-scanner-frame d-inline-flex mb-3"><img class="rounded-circle" width="128" height="128" style="object-fit:cover" src="{{ profile.profile_image.url }}" alt="Фото профілю"></div>{% endif %}
+<h1 class="h3">{{ page.name }}</h1>{% if profile.description %}<p class="text-secondary">{{ profile.description }}</p>{% endif %}
+{% if profile.contact_phone or profile.contact_email or profile.address %}<div class="text-start border rounded p-3 mb-3"><h2 class="h6">Контакти</h2>{% if profile.contact_phone %}<div><a href="tel:{{ profile.contact_phone }}">{{ profile.contact_phone }}</a></div>{% endif %}{% if profile.contact_email %}<div><a href="mailto:{{ profile.contact_email }}">{{ profile.contact_email }}</a></div>{% endif %}{% if profile.address %}<div>{{ profile.address }}</div>{% endif %}</div>{% endif %}
+<div class="d-grid gap-2">{% if profile.instagram %}<a class="btn btn-outline-dark" href="{{ profile.instagram }}">Instagram</a>{% endif %}{% if profile.telegram %}<a class="btn btn-outline-dark" href="{{ profile.telegram }}">Telegram</a>{% endif %}{% if profile.facebook %}<a class="btn btn-outline-dark" href="{{ profile.facebook }}">Facebook</a>{% endif %}{% if profile.tiktok %}<a class="btn btn-outline-dark" href="{{ profile.tiktok }}">TikTok</a>{% endif %}{% if profile.youtube %}<a class="btn btn-outline-dark" href="{{ profile.youtube }}">YouTube</a>{% endif %}{% if profile.github %}<a class="btn btn-outline-dark" href="{{ profile.github }}">GitHub</a>{% endif %}{% if profile.website %}<a class="btn btn-primary" href="{{ profile.website }}">Вебсайт</a>{% endif %}</div>
+</div></div></div></div>{% endblock %}
+
