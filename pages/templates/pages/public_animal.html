@@ -1,7 +1,23 @@
 {% extends 'pages/base.html' %}
 {% block title %}{{ profile.pet_name }} — Animal ID{% endblock %}
-{% block content %}<div class="row justify-content-center"><div class="col-md-7"><div class="card shadow-sm"><div class="card-body p-4">
-{% if profile.photo %}<div class="hyena-scanner-frame mb-3"><img class="img-fluid rounded w-100" src="{{ profile.photo.url }}" alt="{{ profile.pet_name }}"></div>{% endif %}<h1 class="h2">{{ profile.pet_name }}</h1><p class="text-secondary">{{ profile.species }}</p>
-{% if profile.description %}<p>{{ profile.description }}</p>{% endif %}{% if profile.additional_notes %}<div class="alert alert-light">{{ profile.additional_notes }}</div>{% endif %}
-{% if profile.show_owner_name or profile.show_contact_phone or profile.show_contact_info %}<hr><h2 class="h5">Контакт власника</h2>{% if profile.show_owner_name %}<p class="mb-1">{{ profile.owner_name }}</p>{% endif %}{% if profile.show_contact_phone %}<p class="mb-1"><a href="tel:{{ profile.contact_phone }}">{{ profile.contact_phone }}</a></p>{% endif %}{% if profile.show_contact_info and profile.contact_info %}<p class="mb-0">{{ profile.contact_info }}</p>{% endif %}{% endif %}
-</div></div></div></div>{% endblock %}
+{% block content %}<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                {% if profile.photo %}<div class="hyena-scanner-frame mb-3"><img class="img-fluid rounded w-100"
+                        src="{{ profile.photo.url }}" alt="{{ profile.pet_name }}"></div>{% endif %}<h1 class="h2">{{
+                    profile.pet_name }}</h1>
+                <p class="text-secondary">{{ profile.species }}</p>
+                {% if profile.description %}<p>{{ profile.description }}</p>{% endif %}{% if profile.additional_notes %}
+                <div class="alert alert-light">{{ profile.additional_notes }}</div>{% endif %}
+                {% if profile.show_owner_name or profile.show_contact_phone or profile.show_contact_info %}
+                <hr>
+                <h2 class="h5">Контакт власника</h2>{% if profile.show_owner_name %}<p class="mb-1">{{
+                    profile.owner_name }}</p>{% endif %}{% if profile.show_contact_phone %}<p class="mb-1"><a
+                        href="tel:{{ profile.contact_phone }}">{{ profile.contact_phone }}</a></p>{% endif %}{% if
+                profile.show_contact_info and profile.contact_info %}<p class="mb-0">{{ profile.contact_info }}</p>{%
+                endif %}{% endif %}
+            </div>
+        </div>
+    </div>
+</div>{% endblock %}

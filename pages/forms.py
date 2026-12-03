@@ -117,3 +117,28 @@ class QRCodeOptionsForm(forms.Form):
     size = forms.TypedChoiceField(label='Розмір PNG', choices=SIZE_CHOICES, coerce=int, initial=512)
     error_correction = forms.ChoiceField(label='Корекція помилок', choices=ERROR_CORRECTION_CHOICES, initial='M')
 
+
+class QRCodeManagementForm(forms.ModelForm):
+    class Meta:
+        model = Page
+        fields = ('name', 'destination_type', 'target_url', 'fallback_url')
+        labels = {
+            'name': 'Назва QR-коду',
+            'destination_type': 'Призначення QR-коду',
+            'target_url': 'Зовнішнє посилання',
+            'fallback_url': 'Резервне посилання',
+        }
+        widgets = {
+            'name': forms.TextInput(attrs={'placeholder': 'Наприклад, Відгуки Google'}),
+            'target_url': forms.URLInput(attrs={'placeholder': 'https://example.com'}),
+            'fallback_url': forms.URLInput(attrs={'placeholder': 'https://example.com/fallback'}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('destination_type') == Page.DestinationType.EXTERNAL and not cleaned.get('target_url'):
+            self.add_error('target_url', 'Для зовнішнього посилання вкажіть URL.')
+        if cleaned.get('destination_type') == Page.DestinationType.BLANK:
+            cleaned['target_url'] = ''
+        return cleaned
+

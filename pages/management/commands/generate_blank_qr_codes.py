@@ -7,7 +7,7 @@ from pages.models import QRCodeIdentity
 
 
 class Command(BaseCommand):
-    help = 'Створює чисті QR-коди HyenaQR для подальшої активації.'
+    help = 'Створює чисті QR-коди StoatQR для подальшої активації.'
 
     def add_arguments(self, parser):
         parser.add_argument('count', type=int)
@@ -23,7 +23,7 @@ class Command(BaseCommand):
         for _ in range(options['count']):
             identity = QRCodeIdentity.objects.create()
             url = f'{base_url}/p/{identity.slug}/'
-            qrcode.make(url).save(output_dir / f'hyenaqr-{identity.slug}.png')
+            qrcode.make(url).save(output_dir / f'stoatqr-{identity.slug}.png')
             self.stdout.write(f'{identity.slug}: {url}')
         self.stdout.write(self.style.SUCCESS(f'Створено QR-кодів: {options["count"]}.'))
 

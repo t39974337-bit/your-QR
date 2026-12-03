@@ -1,12 +1,8 @@
 {% extends 'pages/base.html' %}
-{% block title %}Кабінет — HyenaQR{% endblock %}
+{% block title %}Кабінет — StoatQR{% endblock %}
 {% block content %}
-<div class="dashboard-heading hyena-page-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4"><div><p class="eyebrow mb-1">HyenaQR</p><h1 class="h2 mb-1">Кабінет</h1><p class="text-secondary mb-0">Керуйте сторінками, QR-кодами та переходами в одному місці.</p></div><a href="{% url 'create_page' %}" class="btn btn-primary">Створити сторінку</a></div>
-<section class="dashboard-empty text-center">
-  <div class="hyena-scanner-frame d-inline-flex mb-3"><div class="dashboard-empty__mark mb-0">✦</div></div>
-  <h2 class="h4">Твій простір готовий</h2>
-  <p class="text-secondary mb-4">Створюй сторінки, керуй QR-кодами та підключай нові можливості через навігацію нижче.</p>
-  <a href="{% url 'create_page' %}" class="btn btn-primary">Створити сторінку</a>
-</section>
+<div class="dashboard-heading hyena-page-header mb-4"><p class="eyebrow mb-1">StoatQR</p><h1 class="h2 mb-1">Кабінет</h1><p class="text-secondary mb-0">Керуйте сторінками, QR-кодами та переходами в одному місці.</p></div>
+<section class="dashboard-quick-actions mb-4"><div class="dashboard-quick-actions__head"><div><p class="eyebrow mb-1">Швидкий доступ</p><h2 class="h4 mb-0">Створіть або підключіть</h2></div></div><div class="row g-3 mt-1"><div class="col-md-4"><a class="quick-action-card" href="{% url 'create_typed_page' 'redirect' %}"><span class="quick-action-card__number">01</span><strong>Переадресація</strong><small>Веде до створення QR із зовнішнім посиланням.</small><span class="quick-action-card__link">Налаштувати →</span></a></div><div class="col-md-4"><a class="quick-action-card" href="{% url 'create_studio_page' %}"><span class="quick-action-card__number">02</span><strong>Конструктор</strong><small>Створіть власну цифрову сторінку без підписки.</small><span class="quick-action-card__link">Створити сторінку →</span></a></div><div class="col-md-4"><a class="quick-action-card" href="{% url 'activate_studio_qr' %}"><span class="quick-action-card__number">03</span><strong>Сканувати новий QR</strong><small>Підключіть чистий фізичний QR до акаунта.</small><span class="quick-action-card__link">Підключити →</span></a></div></div></section>
+{% if analytics_access.allowed %}<div class="card mb-4"><div class="card-body d-flex justify-content-between align-items-center gap-3 flex-wrap"><div><p class="eyebrow mb-1">Analytics</p><h2 class="h5 mb-1">Аналітика активна</h2><p class="text-secondary mb-0">Переглядайте сканування та ефективність QR-кодів.</p></div><a class="btn btn-outline-primary" href="{% url 'analytics_overview' %}">Відкрити аналітику</a></div></div>{% endif %}
+<section class="dashboard-empty text-center"><div class="hyena-scanner-frame d-inline-flex mb-3"><div class="dashboard-empty__mark mb-0">✦</div></div><h2 class="h4">Твій простір готовий</h2><p class="text-secondary mb-0">Створюй сторінки, керуй QR-кодами та відкривай потрібні інструменти з верхньої навігації.</p></section>
 {% endblock %}
-

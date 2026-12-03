@@ -1,9 +1,23 @@
 {% extends 'pages/base.html' %}
-{% block title %}Оберіть тип — HyenaQR{% endblock %}
+{% block title %}Оберіть тип — StoatQR{% endblock %}
 {% block content %}
-<div class="hyena-page-header mb-4"><p class="eyebrow mb-1">Крок налаштування</p><h1 class="h2 mb-2">Оберіть тип сторінки</h1><p class="text-secondary mb-0">{% if activation_mode == 'scanned' %}Ви активуєте відсканований QR-код.{% else %}Для сторінки буде створено новий QR-код.{% endif %} Після підтвердження тип не можна буде змінити.</p></div>
+<div class="hyena-page-header mb-4">
+    <p class="eyebrow mb-1">Крок налаштування</p>
+    <h1 class="h2 mb-2">Оберіть тип сторінки</h1>
+    <p class="text-secondary mb-0">{% if activation_mode == 'scanned' %}Ви активуєте відсканований QR-код.{% else %}Для
+        сторінки буде створено новий QR-код.{% endif %} Після підтвердження тип не можна буде змінити.</p>
+</div>
 <div class="row g-4">
-{% for value, config in types.items %}<div class="col-md-6"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body d-flex flex-column justify-content-between p-4"><div><h2 class="h4 mb-2">{{ config.title }}</h2><p class="text-secondary">{{ config.description }}</p></div><div><a class="btn btn-primary" href="{% url 'confirm_page_type' value %}">Обрати тип</a></div></div></div></div>{% endfor %}
+    {% for value, config in types.items %}<div class="col-md-6">
+        <div class="card h-100 shadow-sm hyena-card-interactive">
+            <div class="card-body d-flex flex-column justify-content-between p-4">
+                <div>
+                    <h2 class="h4 mb-2">{{ config.title }}</h2>
+                    <p class="text-secondary">{{ config.description }}</p>
+                </div>
+                <div><a class="btn btn-primary" href="{% url 'confirm_page_type' value %}">Обрати тип</a></div>
+            </div>
+        </div>
+    </div>{% endfor %}
 </div>
 {% endblock %}
-

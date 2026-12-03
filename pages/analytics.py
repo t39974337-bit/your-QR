@@ -46,9 +46,9 @@ def parse_user_agent(user_agent):
     return device, browser, operating_system
 
 
-def daily_chart_data(visits, days=30):
-    today = timezone.localdate()
-    start = today - timedelta(days=days - 1)
+def daily_chart_data(visits, days=30, end_date=None):
+    end_date = end_date or timezone.localdate()
+    start = end_date - timedelta(days=days - 1)
     grouped = {
         item['day']: item['count']
         for item in visits.filter(visited_at__date__gte=start)
@@ -65,20 +65,37 @@ def daily_chart_data(visits, days=30):
     return {'labels': labels, 'values': values}
 
 
+def daily_rows(visits):
+    return list(
+        visits.annotate(day=TruncDate('visited_at'))
+        .values('day')
+        .annotate(count=Count('id'))
+        .order_by('-day')
+    )
+
+
 def distribution_data(visits, field):
     values = Counter(visits.values_list(field, flat=True))
     return {'labels': list(values.keys()), 'values': list(values.values())}
 
 
-def analytics_summary(visits):
+def analytics_summary(visits, chart_start=None, chart_end=None):
     today = timezone.localdate()
+    if chart_start and chart_end and chart_end >= chart_start:
+        chart_days = min(366, (chart_end - chart_start).days + 1)
+        chart_end_value = chart_end
+    else:
+        chart_days = 30
+        chart_end_value = today
     return {
         'total': visits.count(),
         'today': visits.filter(visited_at__date=today).count(),
         'this_month': visits.filter(visited_at__year=today.year, visited_at__month=today.month).count(),
         'last_7_days': visits.filter(visited_at__date__gte=today - timedelta(days=6)).count(),
         'last_30_days': visits.filter(visited_at__date__gte=today - timedelta(days=29)).count(),
-        'daily_chart': daily_chart_data(visits),
+        'last_90_days': visits.filter(visited_at__date__gte=today - timedelta(days=89)).count(),
+        'daily_chart': daily_chart_data(visits, days=chart_days, end_date=chart_end_value),
+        'daily_rows': daily_rows(visits),
         'device_chart': distribution_data(visits, 'device_category'),
         'browser_chart': distribution_data(visits, 'browser'),
     }

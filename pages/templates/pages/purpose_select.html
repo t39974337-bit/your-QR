@@ -1,17 +1,93 @@
 {% extends 'pages/base.html' %}
-{% block title %}Створити сторінку — HyenaQR{% endblock %}
+{% block title %}Створити сторінку — StoatQR{% endblock %}
 {% block content %}
-<div class="hyena-page-header mb-4"><p class="eyebrow mb-1">HyenaQR</p><h1 class="h2 mb-2">Оберіть призначення сторінки</h1><p class="text-secondary mb-0">Кожне призначення використовує постійне посилання, QR-код та спільну систему аналітики.</p></div>
+<div class="hyena-page-header mb-4">
+  <p class="eyebrow mb-1">StoatQR</p>
+  <h1 class="h2 mb-2">Оберіть призначення сторінки</h1>
+  <p class="text-secondary mb-0">Кожне призначення використовує постійне посилання, QR-код та спільну систему аналітики.
+  </p>
+</div>
 <div class="row g-4">
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Google Reviews</h2><p class="text-secondary">Спрямуйте відвідувачів на сторінку відгуків.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'google_reviews' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Social Media</h2><p class="text-secondary">Зберіть усі соціальні посилання на одній сторінці.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'social_links' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Digital Business Card</h2><p class="text-secondary">Покажіть контакти, опис і соціальні мережі.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'business_card' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Restaurant / Menu</h2><p class="text-secondary">Спрямуйте гостей на онлайн-меню або сторінку ресторану.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'restaurant_menu' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Contact Page</h2><p class="text-secondary">Поділіться телефоном, email, адресою та зручними посиланнями.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'contact' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Business Information</h2><p class="text-secondary">Опишіть бізнес, додайте контакти та корисні посилання.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'business_info' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Animal ID</h2><p class="text-secondary">Ідентифікаційна сторінка для домашньої тварини.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'animal_id' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Payment Details</h2><p class="text-secondary">Покажіть реквізити або посилання для оплати.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'payment_details' %}">Створити</a></div></div></div>
-  <div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm hyena-card-interactive"><div class="card-body"><h2 class="h5">Custom Redirect</h2><p class="text-secondary">Відкривайте будь-яке посилання після сканування.</p><a class="btn btn-primary" href="{% url 'create_purpose_page' 'custom_redirect' %}">Створити</a></div></div></div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Google Reviews</h2>
+        <p class="text-secondary">Спрямуйте відвідувачів на сторінку відгуків.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'google_reviews' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Social Media</h2>
+        <p class="text-secondary">Зберіть усі соціальні посилання на одній сторінці.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'social_links' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Digital Business Card</h2>
+        <p class="text-secondary">Покажіть контакти, опис і соціальні мережі.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'business_card' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Restaurant / Menu</h2>
+        <p class="text-secondary">Спрямуйте гостей на онлайн-меню або сторінку ресторану.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'restaurant_menu' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Contact Page</h2>
+        <p class="text-secondary">Поділіться телефоном, email, адресою та зручними посиланнями.</p><a
+          class="btn btn-primary" href="{% url 'create_purpose_page' 'contact' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Business Information</h2>
+        <p class="text-secondary">Опишіть бізнес, додайте контакти та корисні посилання.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'business_info' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Animal ID</h2>
+        <p class="text-secondary">Ідентифікаційна сторінка для домашньої тварини.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'animal_id' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Payment Details</h2>
+        <p class="text-secondary">Покажіть реквізити або посилання для оплати.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'payment_details' %}">Створити</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100 shadow-sm hyena-card-interactive">
+      <div class="card-body">
+        <h2 class="h5">Custom Redirect</h2>
+        <p class="text-secondary">Відкривайте будь-яке посилання після сканування.</p><a class="btn btn-primary"
+          href="{% url 'create_purpose_page' 'custom_redirect' %}">Створити</a>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
-

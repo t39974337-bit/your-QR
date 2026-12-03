@@ -1,19 +1,25 @@
 {% extends 'pages/base.html' %}
 {% load static %}
-{% block title %}Підтвердження номера{% endblock %}
+{% block title %}Підтвердження номера — StoatQR{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-6 col-lg-5"><div class="card shadow-sm"><div class="card-body p-4 p-md-5">
-  <div class="hyena-auth-emblem hyena-scanner-frame"><img src="{% static 'pages/hyenaqr-logo.png' %}" alt="HyenaQR"></div>
-  <div class="text-center mb-4">
-    <p class="eyebrow mb-1">Підтвердження</p>
-    <h1 class="h3 mb-2">Введіть код</h1>
-    <p class="text-secondary mb-0">Код відправлено на номер <strong>{{ phone }}</strong>.</p>
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <div class="hyena-auth-emblem hyena-scanner-frame"><img src="{% static 'pages/stoatqr-logo.png' %}" alt="StoatQR"></div>
+        <div class="text-center mb-4">
+          <p class="eyebrow mb-1">Підтвердження</p>
+          <h1 class="h3 mb-2">Введіть код</h1>
+          <p class="text-secondary mb-0">Код відправлено на номер <strong>{{ phone }}</strong>.</p>
+        </div>
+        <form method="post" data-loading-form novalidate>{% csrf_token %}
+          {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+          {% if form.non_field_errors %}<div class="text-danger small mb-3">{{ form.non_field_errors }}</div>{% endif %}
+          <button class="btn btn-primary w-100" type="submit">Підтвердити</button>
+        </form>
+        <a class="d-block mt-3 text-center" href="{% url 'login' %}">Змінити номер</a>
+      </div>
+    </div>
   </div>
-  <form method="post" data-loading-form novalidate>{% csrf_token %}
-    {% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
-    {% if form.non_field_errors %}<div class="text-danger small mb-3">{{ form.non_field_errors }}</div>{% endif %}
-    <button class="btn btn-primary w-100" type="submit">Підтвердити</button>
-  </form>
-  <a class="d-block mt-3 text-center" href="{% url 'login' %}">Змінити номер</a>
-</div></div></div></div>
+</div>
 {% endblock %}

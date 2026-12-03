@@ -1,5 +1,5 @@
 {% extends 'pages/base.html' %}
-{% block title %}Підтвердження типу — HyenaQR{% endblock %}
+{% block title %}Підтвердження типу — StoatQR{% endblock %}
 {% block content %}<div class="row justify-content-center"><div class="col-md-7"><div class="card shadow-sm"><div class="card-body p-4">
 <h1 class="h3">Підтвердьте тип сторінки</h1><p>Ви обрали: <strong>{{ config.title }}</strong>.</p><p class="text-secondary">{{ config.description }} {% if activation_mode == 'scanned' %}Відсканований QR-код буде прив’язано до цієї сторінки.{% else %}Для цієї сторінки буде згенеровано новий постійний QR-код.{% endif %} Після підтвердження змінити тип сторінки буде неможливо.</p>
 <form method="post">{% csrf_token %}<button class="btn btn-primary">Підтвердити тип</button><a class="btn btn-link" href="{% url 'select_page_type' %}">Назад</a></form>

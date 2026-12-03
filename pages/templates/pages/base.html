@@ -1,39 +1,34 @@
 {% load static %}
 <!doctype html>
 <html lang="uk">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}HyenaQR{% endblock %}</title>
+  <title>{% block title %}StoatQR{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&family=Montserrat:ital,wght@0,700;0,800;1,900&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'pages/app.css' %}" rel="stylesheet">
 </head>
+
 <body>
-  <div class="hyena-splash d-print-none" id="hyena-splash" aria-hidden="true">
-    <div class="hyena-splash__backdrop"></div>
-    <div class="hyena-splash__content">
-      <div class="hyena-splash__scan">
-        <img class="hyena-splash__animation" src="{% static 'pages/hyenaqr-intro.gif' %}" alt="">
-        <img class="hyena-splash__logo" src="{% static 'pages/hyenaqr-logo.png' %}" alt="HyenaQR">
-      </div>
-      <div class="hyena-splash__name">Hyena<span>QR</span></div>
-      <p class="hyena-splash__tagline">Де мертве посилання - там наш обід</p>
-      <button class="hyena-splash__skip" type="button" id="hyena-splash-skip">Пропустити</button>
-    </div>
-  </div>
-  <nav class="navbar navbar-expand hyena-navbar mb-4 d-print-none">
+  <nav class="navbar navbar-expand stoat-navbar hyena-navbar mb-4 d-print-none">
     <div class="container">
-      <a class="navbar-brand fw-bold hyena-brand" href="{% url 'dashboard' %}">
-        <img class="hyena-brand__logo" src="{% static 'pages/hyenaqr-logo.png' %}" alt="">
-        <span>Hyena</span>QR
+      <a class="navbar-brand fw-bold stoat-brand hyena-brand" href="{% url 'dashboard' %}">
+        <img class="stoat-brand__logo hyena-brand__logo" src="{% static 'pages/stoatqr-logo.png' %}" alt="StoatQR">
+        <span>Stoat</span>QR
       </a>
       {% if request.user.is_authenticated %}
+        <nav class="stoat-top-nav hyena-top-nav" aria-label="Основна навігація">
+          <a class="stoat-top-nav__item hyena-top-nav__item {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">Кабінет</a>
+          <a class="stoat-top-nav__item hyena-top-nav__item {% if request.resolver_match.url_name == 'qr_library' or request.resolver_match.url_name == 'manage_qr_code' %}is-active{% endif %}" href="{% url 'qr_library' %}">QR-коди</a>
+          <a class="stoat-top-nav__item hyena-top-nav__item {% if request.resolver_match.url_name == 'analytics_overview' or request.resolver_match.url_name == 'premium' %}is-active{% endif %}" href="{% url 'analytics_overview' %}">Аналітика</a>
+        </nav>
         <div class="d-flex align-items-center gap-2 gap-sm-3">
           <span class="hyena-user-pill d-none d-sm-inline-flex">{{ request.user.username }}</span>
-          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm hyena-nav-logout">Вийти</button></form>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm hyena-nav-logout" type="submit">Вийти</button></form>
         </div>
       {% endif %}
     </div>
@@ -42,56 +37,25 @@
     {% for message in messages %}<div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрити"></button></div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  {% if request.user.is_authenticated %}
-  <nav class="mobile-nav d-print-none" aria-label="Основна навігація">
-    <a class="mobile-nav__item {% if request.resolver_match.url_name == 'premium' %}is-active{% endif %}" href="{% url 'premium' %}">
-      <span class="mobile-nav__icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/></svg>
-      </span><span>Преміум</span>
-    </a>
-    <a class="mobile-nav__item {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">
-      <span class="mobile-nav__icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
-      </span><span>Кабінет</span>
-    </a>
-    <a class="mobile-nav__item {% if request.resolver_match.url_name == 'qr_library' %}is-active{% endif %}" href="{% url 'qr_library' %}">
-      <span class="mobile-nav__icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 20h3"/></svg>
-      </span><span>QR-коди</span>
-    </a>
-  </nav>
-  {% endif %}
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    (() => {
-      const splash = document.getElementById('hyena-splash');
-      const skip = document.getElementById('hyena-splash-skip');
-      const storageKey = 'hyenaqr-intro-seen-v2';
-      const closeSplash = () => {
-        splash.classList.add('is-closing');
-        window.setTimeout(() => splash.remove(), 520);
-        try { window.sessionStorage.setItem(storageKey, '1'); } catch (_) {}
-      };
-      try {
-        if (window.sessionStorage.getItem(storageKey)) splash.remove();
-        else window.setTimeout(closeSplash, 2800);
-      } catch (_) { window.setTimeout(closeSplash, 2800); }
-      skip.addEventListener('click', closeSplash);
-    })();
-
     async function copyText(value) {
       if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(value); return; }
       const area = document.createElement('textarea'); area.value = value; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove();
     }
     document.querySelectorAll('[data-copy-url]').forEach((button) => button.addEventListener('click', async () => {
-      await copyText(button.dataset.copyUrl); const previous = button.textContent; button.textContent = 'Скопійовано'; setTimeout(() => { button.textContent = previous; }, 1600);
+      await copyText(button.dataset.copyUrl);
+      const previous = button.textContent;
+      button.textContent = 'Скопійовано';
+      setTimeout(() => { button.textContent = previous; }, 1600);
     }));
     document.querySelectorAll('form[data-loading-form]').forEach((form) => form.addEventListener('submit', (event) => {
       if (!form.checkValidity()) { event.preventDefault(); form.classList.add('was-validated'); return; }
-      const button = form.querySelector('button[type="submit"]'); if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = 'Зачекайте…'; }
+      const button = form.querySelector('button[type="submit"]');
+      if (button) { button.disabled = true; button.dataset.originalText = button.textContent; button.textContent = 'Зачекайте…'; }
     }));
   </script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
-

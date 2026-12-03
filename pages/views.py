@@ -1,4 +1,8 @@
+import json
+import re
 from io import BytesIO
+from datetime import date
+from math import ceil
 from urllib.parse import urlencode
 
 import qrcode
@@ -7,16 +11,20 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404, HttpResponseRedirect
+from django.core.exceptions import ValidationError
+from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.db import transaction
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from urllib.parse import urlparse
 
 from .analytics import analytics_summary, parse_user_agent
-from .forms import AnimalProfileForm, BusinessCardForm, PaymentPageForm, PhoneCodeForm, PhoneRequestForm, QRActivationForm, QRCodeOptionsForm, RedirectPageForm
-from .models import AnimalProfile, BusinessCardProfile, Page, PaymentPage, QRCodeIdentity, Visit
+from .access import activate_demo_offer, active_subscription, current_plan, demo_payment_allowed, has_module_access, module_access, qr_module_statuses
+from .forms import AnimalProfileForm, BusinessCardForm, PaymentPageForm, PhoneCodeForm, PhoneRequestForm, QRActivationForm, QRCodeManagementForm, QRCodeOptionsForm, RedirectPageForm
+from .models import AnimalProfile, BusinessCardProfile, ConstructorSettings, Page, PaymentPage, PremiumModule, PremiumOffer, PremiumPlan, QRCodeIdentity, StudioBlock, StudioPage, Visit
 
 
 DEMO_PHONE_CODE = '0000'
@@ -62,20 +70,110 @@ def custom_404(request, exception):
 
 @login_required
 def premium(request):
-    return render(request, 'pages/premium.html')
+    plan = PremiumPlan.objects.filter(code=PremiumPlan.Code.ANALYTICS, is_active=True).prefetch_related('modules', 'offers').first()
+    qr_codes = QRCodeIdentity.objects.filter(owner=request.user).select_related('page')
+    offers = [offer for offer in (plan.offers.all() if plan else []) if offer.is_active]
+    account_offer = next((offer for offer in offers if offer.scope == PremiumOffer.Scope.ACCOUNT), None)
+    qr_offer = next((offer for offer in offers if offer.scope == PremiumOffer.Scope.QR), None)
+    for offer in offers:
+        offer.display_price = f'{offer.price} {offer.currency}' if offer.price is not None else 'Ціну буде визначено'
+        offer.term_label = '30 днів для всіх QR-кодів' if offer.scope == PremiumOffer.Scope.ACCOUNT else '6 календарних місяців для одного QR-коду'
+    subscription = active_subscription(request.user)
+    days_left = None
+    if subscription and subscription.ends_at:
+        days_left = max(0, ceil((subscription.ends_at - timezone.now()).total_seconds() / 86400))
+    return render(request, 'pages/premium.html', {
+        'plan': plan,
+        'account_offer': account_offer,
+        'qr_offer': qr_offer,
+        'analytics_access': module_access(request.user, PremiumModule.Code.ANALYTICS),
+        'subscription': subscription,
+        'days_left': days_left,
+        'demo_payment_enabled': demo_payment_allowed(request.user),
+        'qr_codes': qr_codes,
+    })
+
+
+@login_required
+def analytics_overview(request):
+    qr_codes = QRCodeIdentity.objects.filter(owner=request.user).select_related('page')
+    analytics_items = []
+    for qr in qr_codes:
+        access = module_access(request.user, PremiumModule.Code.ANALYTICS, qr)
+        if access['allowed']:
+            visits = Visit.objects.filter(page=qr.page) if qr.page_id else Visit.objects.none()
+            analytics_items.append({'qr': qr, 'access': access, 'visits': visits, 'total': visits.count()})
+    account_access = module_access(request.user, PremiumModule.Code.ANALYTICS)
+    return render(request, 'pages/analytics_overview.html', {
+        'analytics_items': analytics_items,
+        'account_access': account_access,
+        'total_scans': sum(item['total'] for item in analytics_items),
+        'qr_count': len(analytics_items),
+    })
+
+
+@login_required
+@require_POST
+def activate_demo_premium(request):
+    offer_id = request.POST.get('offer_id')
+    offer = PremiumOffer.objects.select_related('plan').filter(
+        pk=offer_id,
+        is_active=True,
+        plan__is_active=True,
+    ).first() if offer_id else None
+    if offer is None:
+        plan_code = request.POST.get('plan_code')
+        plan = get_object_or_404(PremiumPlan, code=plan_code, is_active=True)
+        offer = plan.offers.filter(scope=PremiumOffer.Scope.ACCOUNT, is_active=True).first()
+    if offer is None or offer.plan.code != PremiumPlan.Code.ANALYTICS:
+        messages.error(request, 'Цей варіант підключення недоступний.')
+        return redirect('analytics_overview')
+    if not demo_payment_allowed(request.user):
+        messages.error(request, 'Demo-активація вимкнена для цього акаунта. Потрібне підтвердження оплати.')
+        return redirect('analytics_overview')
+    qr_identity = None
+    if offer.scope == PremiumOffer.Scope.QR:
+        qr_id = request.POST.get('qr_code_id')
+        qr_identity = get_object_or_404(QRCodeIdentity, pk=qr_id, owner=request.user)
+    result = activate_demo_offer(request.user, offer, qr_identity)
+    if result is None:
+        messages.error(request, 'Не вдалося активувати підписку.')
+    else:
+        target = 'для вибраного QR-коду' if offer.scope == PremiumOffer.Scope.QR else 'для всіх QR-кодів акаунта'
+        messages.success(request, f'Тариф «{offer.plan.name}» активовано {target}.')
+    next_path = request.POST.get('next')
+    if next_path and url_has_allowed_host_and_scheme(next_path, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(next_path)
+    return redirect('analytics_overview')
+
+
+@login_required
+@require_POST
+def cancel_auto_renew(request):
+    subscription = active_subscription(request.user)
+    if not subscription:
+        messages.info(request, 'Активної підписки немає.')
+    elif subscription.auto_renew:
+        subscription.auto_renew = False
+        subscription.save(update_fields=['auto_renew'])
+        messages.success(request, 'Автопродовження скасовано. Доступ залишиться до дати завершення.')
+    else:
+        messages.info(request, 'Автопродовження вже вимкнене.')
+    return redirect('premium')
 
 
 @login_required
 def qr_library(request):
     qr_codes = QRCodeIdentity.objects.filter(owner=request.user).select_related('page')
-    return render(request, 'pages/qr_library.html', {'qr_codes': qr_codes})
+    qr_items = [{'qr': qr, 'modules': qr_module_statuses(request.user, qr)} for qr in qr_codes]
+    return render(request, 'pages/qr_library.html', {'qr_codes': qr_codes, 'qr_items': qr_items})
 
 
 @login_required
 def dashboard(request):
     pages = request.user.pages.filter(is_activated=True).prefetch_related('visits')
     visits = Visit.objects.filter(page__owner=request.user)
-    return render(request, 'pages/dashboard.html', {'pages': pages, 'analytics': analytics_summary(visits)})
+    return render(request, 'pages/dashboard.html', {'pages': pages, 'analytics': analytics_summary(visits), 'analytics_access': module_access(request.user, PremiumModule.Code.ANALYTICS)})
 
 
 PAGE_TYPE_FORMS = {
@@ -121,11 +219,11 @@ def create_page(request):
         parsed = urlparse(form.cleaned_data['qr_url'])
         path_parts = parsed.path.strip('/').split('/')
         if len(path_parts) != 2 or path_parts[0] != 'p':
-            form.add_error('qr_url', 'Відскануйте QR-код HyenaQR з адресою /p/<slug>/.')
+            form.add_error('qr_url', 'Відскануйте QR-код StoatQR з адресою /p/<slug>/.')
         else:
             identity = QRCodeIdentity.objects.filter(slug=path_parts[1]).first()
             if identity is None:
-                form.add_error('qr_url', 'Цей QR-код не належить HyenaQR.')
+                form.add_error('qr_url', 'Цей QR-код не належить StoatQR.')
             elif not identity.is_available:
                 form.add_error('qr_url', 'Цей QR-код уже активовано та його не можна прив’язати повторно.')
             else:
@@ -133,7 +231,43 @@ def create_page(request):
                 request.session['activation_mode'] = 'scanned'
                 request.session.pop('confirmed_page_type', None)
                 return redirect('select_page_type')
+    if request.method == 'GET':
+        return redirect('dashboard')
     return render(request, 'pages/activate_qr.html', {'form': form, 'types': TYPE_CONFIG})
+
+
+@login_required
+def create_studio_page(request):
+    if request.method == 'POST':
+        name = (request.POST.get('name') or 'Нова сторінка').strip()[:120] or 'Нова сторінка'
+        with transaction.atomic():
+            page = Page.objects.create(owner=request.user, name=name, page_type=Page.PageType.REDIRECT, purpose=Page.Purpose.CUSTOM_REDIRECT, destination_type=Page.DestinationType.PAGE, is_activated=True)
+            StudioPage.objects.create(page=page, title=name)
+        return redirect('studio_editor', page_id=page.id)
+    return render(request, 'pages/studio_create.html')
+
+
+@login_required
+def activate_studio_qr(request):
+    form = QRActivationForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        parsed = urlparse(form.cleaned_data['qr_url'])
+        path_parts = parsed.path.strip('/').split('/')
+        identity = QRCodeIdentity.objects.filter(slug=path_parts[-1] if path_parts else '').first() if len(path_parts) == 2 and path_parts[0] == 'p' else None
+        if identity is None:
+            form.add_error('qr_url', 'Введіть постійне посилання StoatQR у форматі /p/<slug>/.')
+        elif not identity.is_available:
+            form.add_error('qr_url', 'Цей QR-код уже активовано та його не можна прив’язати повторно.')
+        else:
+            with transaction.atomic():
+                identity = QRCodeIdentity.objects.select_for_update().get(pk=identity.pk)
+                if not identity.is_available:
+                    form.add_error('qr_url', 'Цей QR-код уже активовано.')
+                else:
+                    page = Page.objects.create(owner=request.user, name='Нова сторінка', slug=identity.slug, page_type=Page.PageType.REDIRECT, purpose=Page.Purpose.CUSTOM_REDIRECT, destination_type=Page.DestinationType.PAGE, is_activated=True)
+                    StudioPage.objects.create(page=page, title=page.name)
+                    return redirect('studio_editor', page_id=page.id)
+    return render(request, 'pages/studio_activate_qr.html', {'form': form})
 
 
 def pending_qr_identity(request, *, lock=False):
@@ -194,6 +328,7 @@ def create_typed_page(request, page_type):
             request.session.pop('confirmed_page_type', None)
         else:
             return redirect('create_page')
+    qr_identity = pending_qr_identity(request) if mode == 'scanned' else None
     form = form_class(request.POST or None, request.FILES or None)
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
@@ -206,12 +341,13 @@ def create_typed_page(request, page_type):
                     page.owner = request.user
                     page.page_type = page_type
                     page.purpose = config['purpose']
+                    page.destination_type = Page.DestinationType.EXTERNAL
                     if identity:
                         page.slug = identity.slug
                     page.is_activated = True
                     page.save()
                 else:
-                    page_kwargs = {'owner': request.user, 'page_type': page_type, 'purpose': config['purpose'], 'name': 'Нова сторінка', 'is_activated': True}
+                    page_kwargs = {'owner': request.user, 'page_type': page_type, 'purpose': config['purpose'], 'destination_type': Page.DestinationType.PAGE, 'name': 'Нова сторінка', 'is_activated': True}
                     if identity:
                         page_kwargs['slug'] = identity.slug
                     page = Page.objects.create(**page_kwargs)
@@ -329,7 +465,7 @@ def qr_response(request, page, as_attachment=False):
     buffer.seek(0)
     response = FileResponse(buffer, content_type='image/png')
     if as_attachment:
-        response['Content-Disposition'] = f'attachment; filename="hyenaqr-{page.slug}.png"'
+        response['Content-Disposition'] = f'attachment; filename="stoatqr-{page.slug}.png"'
     return response
 
 
@@ -341,9 +477,38 @@ def qr_code(request, page_id):
 @login_required
 def manage_qr_code(request, page_id):
     page = get_object_or_404(Page, pk=page_id, owner=request.user, is_activated=True)
+    if request.method == 'POST':
+        management_form = QRCodeManagementForm(request.POST, instance=page)
+        if management_form.is_valid():
+            management_form.save()
+            messages.success(request, 'Налаштування QR-коду збережено. Постійна адреса не змінилася.')
+            return redirect('manage_qr_code', page_id=page.id)
+    else:
+        management_form = QRCodeManagementForm(instance=page)
     form, options = qr_options_from_request(request)
     query = urlencode(options)
-    return render(request, 'pages/qr_manage.html', {'page': page, 'form': form, 'permanent_url': permanent_url(request, page), 'preview_url': f"{reverse('qr_code', args=[page.id])}?{query}", 'download_url': f"{reverse('download_qr_code', args=[page.id])}?{query}", 'print_url': f"{reverse('print_qr_code', args=[page.id])}?{query}"})
+    analytics_access = module_access(request.user, PremiumModule.Code.ANALYTICS, page.qr_identity)
+    analytics_plan = PremiumPlan.objects.filter(code=PremiumPlan.Code.ANALYTICS, is_active=True).prefetch_related('offers').first()
+    analytics_offers = [offer for offer in (analytics_plan.offers.all() if analytics_plan else []) if offer.is_active]
+    analytics_account_offer = next((offer for offer in analytics_offers if offer.scope == PremiumOffer.Scope.ACCOUNT), None)
+    analytics_qr_offer = next((offer for offer in analytics_offers if offer.scope == PremiumOffer.Scope.QR), None)
+    for offer in (analytics_account_offer, analytics_qr_offer):
+        if offer:
+            offer.display_price = f'{offer.price} {offer.currency}' if offer.price is not None else 'Ціну буде визначено'
+            offer.term_label = '30 днів для всіх QR-кодів' if offer.scope == PremiumOffer.Scope.ACCOUNT else '6 календарних місяців для цього QR-коду'
+    return render(request, 'pages/qr_manage.html', {
+        'page': page,
+        'form': form,
+        'management_form': management_form,
+        'analytics_access': analytics_access,
+        'analytics_account_offer': analytics_account_offer,
+        'analytics_qr_offer': analytics_qr_offer,
+        'analytics_demo_enabled': demo_payment_allowed(request.user),
+        'permanent_url': permanent_url(request, page),
+        'preview_url': f"{reverse('qr_code', args=[page.id])}?{query}",
+        'download_url': f"{reverse('download_qr_code', args=[page.id])}?{query}",
+        'print_url': f"{reverse('print_qr_code', args=[page.id])}?{query}",
+    })
 
 
 @login_required
@@ -361,8 +526,181 @@ def print_qr_code(request, page_id):
 @login_required
 def page_analytics(request, page_id):
     page = get_object_or_404(Page, pk=page_id, owner=request.user, is_activated=True)
+    if not has_module_access(request.user, 'analytics', page.qr_identity):
+        return render(request, 'pages/premium_unavailable.html', {'page': page, 'module_code': 'analytics'}, status=402)
     visits = page.visits.all()
-    return render(request, 'pages/page_analytics.html', {'page': page, 'analytics': analytics_summary(visits), 'recent_visits': visits[:20]})
+    start_date = request.GET.get('from')
+    end_date = request.GET.get('to')
+    try:
+        start_date = date.fromisoformat(start_date) if start_date else None
+    except ValueError:
+        start_date = None
+    try:
+        end_date = date.fromisoformat(end_date) if end_date else None
+    except ValueError:
+        end_date = None
+    filtered_visits = visits
+    if start_date:
+        filtered_visits = filtered_visits.filter(visited_at__date__gte=start_date)
+    if end_date:
+        filtered_visits = filtered_visits.filter(visited_at__date__lte=end_date)
+    return render(request, 'pages/page_analytics.html', {
+        'page': page,
+        'analytics': analytics_summary(filtered_visits, chart_start=start_date, chart_end=end_date),
+        'recent_visits': filtered_visits[:20],
+        'date_from': start_date.isoformat() if start_date else '',
+        'date_to': end_date.isoformat() if end_date else '',
+        'manage_url': reverse('manage_qr_code', args=[page.id]),
+    })
+
+
+def _studio_page_for_user(request, page_id):
+    page = get_object_or_404(Page, pk=page_id, owner=request.user, is_activated=True)
+    if not has_module_access(request.user, 'constructor', page.qr_identity):
+        return page, None
+    settings_obj, _ = ConstructorSettings.objects.get_or_create(pk=1)
+    if not settings_obj.is_enabled:
+        return page, None
+    studio_page, _ = StudioPage.objects.get_or_create(page=page, defaults={'title': page.name})
+    return page, studio_page
+
+
+def _studio_block_payload(request, block):
+    image_url = block.content.get('image_url', '') if isinstance(block.content, dict) else ''
+    if block.image_file:
+        image_url = block.image_file.url
+    return {
+        'id': block.pk,
+        'type': block.block_type,
+        'content': block.content or {},
+        'style': block.style or {},
+        'position': block.position,
+        'is_visible': block.is_visible,
+        'image_url': image_url,
+    }
+
+
+def _studio_snapshot(request, studio_page):
+    return [_studio_block_payload(request, block) for block in studio_page.blocks.filter(is_visible=True)]
+
+
+@login_required
+def studio_editor(request, page_id):
+    page, studio_page = _studio_page_for_user(request, page_id)
+    if studio_page is None:
+        return render(request, 'pages/premium_unavailable.html', {'page': page, 'module_code': 'constructor'}, status=402)
+    blocks = list(studio_page.blocks.all())
+    return render(request, 'pages/studio_editor.html', {
+        'page': page,
+        'studio_page': studio_page,
+        'blocks': [_studio_block_payload(request, block) for block in blocks],
+        'block_types': [
+            ('heading', 'Заголовок'), ('text', 'Текст'), ('image', 'Зображення'), ('button', 'Кнопка'),
+        ],
+        'max_blocks': ConstructorSettings.objects.get(pk=1).max_blocks,
+    })
+
+
+@login_required
+@require_POST
+def studio_save(request, page_id):
+    page, studio_page = _studio_page_for_user(request, page_id)
+    if studio_page is None:
+        return JsonResponse({'error': 'Constructor Premium недоступний.'}, status=403)
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Некоректні дані.'}, status=400)
+    blocks = payload.get('blocks', [])
+    settings_obj = ConstructorSettings.objects.get(pk=1)
+    if not isinstance(blocks, list) or len(blocks) > settings_obj.max_blocks:
+        return JsonResponse({'error': f'Максимум блоків: {settings_obj.max_blocks}.'}, status=400)
+    design = payload.get('design') if isinstance(payload.get('design'), dict) else {}
+    for key in ('background', 'text', 'accent'):
+        if key in design and design[key] and not re.fullmatch(r'#[0-9a-fA-F]{6}', str(design[key])):
+            return JsonResponse({'error': 'Колір дизайну має бути у форматі HEX.'}, status=400)
+    allowed_types = {choice for choice, _ in StudioBlock.BlockType.choices}
+    with transaction.atomic():
+        existing = {block.pk: block for block in studio_page.blocks.all()}
+        retained = set()
+        for position, raw in enumerate(blocks):
+            if not isinstance(raw, dict) or raw.get('type') not in allowed_types:
+                return JsonResponse({'error': 'Невідомий тип блоку.'}, status=400)
+            block_id = raw.get('id')
+            block = existing.get(int(block_id)) if str(block_id).isdigit() else None
+            if block is None:
+                block = StudioBlock(studio_page=studio_page)
+            block.block_type = raw['type']
+            block.content = raw.get('content') if isinstance(raw.get('content'), dict) else {}
+            block.style = raw.get('style') if isinstance(raw.get('style'), dict) else {}
+            block.position = position
+            block.is_visible = bool(raw.get('is_visible', True))
+            try:
+                block.full_clean(exclude=['image_file'])
+            except ValidationError as exc:
+                transaction.set_rollback(True)
+                return JsonResponse({'error': exc.message_dict}, status=400)
+            block.save()
+            retained.add(block.pk)
+        studio_page.blocks.exclude(pk__in=retained).delete()
+        studio_page.title = str(payload.get('title', studio_page.title or page.name))[:120]
+        studio_page.design = design
+        studio_page.status = StudioPage.Status.DRAFT
+        studio_page.save(update_fields=['title', 'design', 'status', 'updated_at'])
+    return JsonResponse({'ok': True, 'status': studio_page.get_status_display(), 'blocks': [_studio_block_payload(request, block) for block in studio_page.blocks.all()]})
+
+
+@login_required
+@require_POST
+def studio_publish(request, page_id):
+    page, studio_page = _studio_page_for_user(request, page_id)
+    if studio_page is None:
+        return JsonResponse({'error': 'Constructor Premium недоступний.'}, status=403)
+    studio_page.published_title = studio_page.title
+    studio_page.published_design = studio_page.design
+    studio_page.published_blocks = _studio_snapshot(request, studio_page)
+    studio_page.status = StudioPage.Status.PUBLISHED
+    studio_page.published_at = timezone.now()
+    studio_page.save(update_fields=['published_title', 'published_design', 'published_blocks', 'status', 'published_at', 'updated_at'])
+    page.destination_type = Page.DestinationType.PAGE
+    page.save(update_fields=['destination_type', 'updated_at'])
+    return JsonResponse({'ok': True, 'status': studio_page.get_status_display()})
+
+
+@login_required
+@require_POST
+def studio_upload_image(request, page_id, block_id):
+    page, studio_page = _studio_page_for_user(request, page_id)
+    if studio_page is None:
+        return JsonResponse({'error': 'Constructor Premium недоступний.'}, status=403)
+    block = get_object_or_404(StudioBlock, pk=block_id, studio_page=studio_page, block_type=StudioBlock.BlockType.IMAGE)
+    upload = request.FILES.get('image')
+    if not upload:
+        return JsonResponse({'error': 'Оберіть зображення.'}, status=400)
+    settings_obj = ConstructorSettings.objects.get(pk=1)
+    if upload.size > settings_obj.max_upload_size_mb * 1024 * 1024:
+        return JsonResponse({'error': f'Максимальний розмір: {settings_obj.max_upload_size_mb} MB.'}, status=400)
+    block.image_file = upload
+    try:
+        block.full_clean()
+    except ValidationError as exc:
+        return JsonResponse({'error': exc.message_dict}, status=400)
+    block.save(update_fields=['image_file', 'updated_at'])
+    return JsonResponse({'ok': True, 'url': block.image_file.url})
+
+
+@login_required
+def studio_preview(request, page_id):
+    page, studio_page = _studio_page_for_user(request, page_id)
+    if studio_page is None:
+        return render(request, 'pages/premium_unavailable.html', {'page': page, 'module_code': 'constructor'}, status=402)
+    return render(request, 'pages/studio_public.html', {
+        'page': page,
+        'studio_title': studio_page.title,
+        'studio_design': studio_page.design,
+        'studio_blocks': _studio_snapshot(request, studio_page),
+        'is_preview': True,
+    })
 
 
 def open_page(request, slug):
@@ -371,8 +709,27 @@ def open_page(request, slug):
         raise Http404('Сторінка недоступна.')
     device, browser, operating_system = parse_user_agent(request.META.get('HTTP_USER_AGENT', ''))
     Visit.objects.create(page=page, device_category=device, browser=browser, operating_system=operating_system, referrer=request.META.get('HTTP_REFERER', '')[:500])
-    if page.page_type == Page.PageType.REDIRECT:
+    if page.destination_type == Page.DestinationType.BLANK:
+        return render(request, 'pages/premium_unavailable.html', {'page': page, 'blank_destination': True}, status=404)
+    if page.destination_type == Page.DestinationType.EXTERNAL:
         return HttpResponseRedirect(page.target_url)
+    if page.destination_type == Page.DestinationType.PAGE and hasattr(page, 'studio_page'):
+        studio_page = page.studio_page
+        if studio_page.status == StudioPage.Status.PUBLISHED and studio_page.published_blocks:
+            if not has_module_access(page.owner, 'constructor', page.qr_identity):
+                if page.fallback_url:
+                    return HttpResponseRedirect(page.fallback_url)
+                return render(request, 'pages/premium_unavailable.html', {'page': page}, status=402)
+            return render(request, 'pages/studio_public.html', {
+                'page': page,
+                'studio_title': studio_page.published_title or studio_page.title,
+                'studio_design': studio_page.published_design,
+                'studio_blocks': studio_page.published_blocks,
+            })
+    if not has_module_access(page.owner, 'constructor', page.qr_identity):
+        if page.fallback_url:
+            return HttpResponseRedirect(page.fallback_url)
+        return render(request, 'pages/premium_unavailable.html', {'page': page}, status=402)
     if page.page_type == Page.PageType.BUSINESS_CARD:
         return render(request, 'pages/public_business_card.html', {'page': page, 'profile': page.business_card})
     if page.page_type == Page.PageType.ANIMAL:

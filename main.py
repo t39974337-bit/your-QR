@@ -110,11 +110,11 @@ def create_page(request):
         parsed = urlparse(form.cleaned_data['qr_url'])
         path_parts = parsed.path.strip('/').split('/')
         if len(path_parts) != 2 or path_parts[0] != 'p':
-            form.add_error('qr_url', 'Відскануйте QR-код HyenaQR з адресою /p/<slug>/.')
+            form.add_error('qr_url', 'Відскануйте QR-код StoatQR з адресою /p/<slug>/.')
         else:
             identity = QRCodeIdentity.objects.filter(slug=path_parts[1]).first()
             if identity is None:
-                form.add_error('qr_url', 'Цей QR-код не належить HyenaQR.')
+                form.add_error('qr_url', 'Цей QR-код не належить StoatQR.')
             elif not identity.is_available:
                 form.add_error('qr_url', 'Цей QR-код уже активовано та його не можна прив’язати повторно.')
             else:
@@ -308,7 +308,7 @@ def qr_response(request, page, as_attachment=False):
     buffer.seek(0)
     response = FileResponse(buffer, content_type='image/png')
     if as_attachment:
-        response['Content-Disposition'] = f'attachment; filename="hyenaqr-{page.slug}.png"'
+        response['Content-Disposition'] = f'attachment; filename="stoatqr-{page.slug}.png"'
     return response
 
 

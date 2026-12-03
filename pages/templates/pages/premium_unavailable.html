@@ -1,0 +1,10 @@
+{% extends 'pages/base.html' %}
+{% block title %}Сторінка тимчасово недоступна — StoatQR{% endblock %}
+{% block content %}
+<section class="feature-placeholder text-center">
+  <div class="feature-placeholder__icon">!</div>
+  <h1 class="h4">{% if module_code == 'analytics' %}Аналітика недоступна{% else %}Сторінка недоступна{% endif %}</h1>
+  <p class="text-secondary">{% if module_code == 'analytics' %}Підключіть Analytics, щоб переглядати реальні сканування, графіки та статистику за періодами.{% else %}Ця сторінка тимчасово недоступна для перегляду.{% endif %}</p>
+  {% if request.user.is_authenticated and module_code == 'analytics' %}<a class="btn btn-primary" href="{% url 'premium' %}">Підключити аналітику</a>{% endif %}
+</section>
+{% endblock %}
